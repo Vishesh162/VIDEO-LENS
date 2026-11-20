@@ -6,7 +6,7 @@ import { SiteHeader } from "@/components/site-header";
 import { Brand } from "@/components/brand";
 import { HeroCollage, Waveform } from "@/components/hero-collage";
 import { ProductPreview } from "@/components/product-preview";
-import { Check, FileVideo, Headphones, MessageSquare, ShieldCheck, Sparkles, Upload, Youtube } from "lucide-react";
+import { Check, FileVideo, Headphones, MessageSquare, ShieldCheck, Sparkles, Youtube } from "lucide-react";
 
 const questions = [
   ["What video can I upload?", "Bring an MP4, MOV, WebM, or MKV video, or an MP3, WAV, M4A, or OGG recording. Files can be up to 150 MB."],

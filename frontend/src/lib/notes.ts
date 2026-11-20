@@ -24,10 +24,6 @@ export function transcriptSegments(transcript: string): { time: string; seconds:
   });
 }
 
-export function sessionMarkdown(session: VideoSession): string {
-  return `# ${session.title}\n\n## Summary\n\n${session.summary}\n\n## Action items\n\n${session.action_items}\n\n## Key decisions\n\n${session.key_decisions}\n\n## Open questions\n\n${session.open_questions}\n\n## Transcript\n\n${session.transcript}\n`;
-}
-
 export async function downloadSessionPdf(session: VideoSession, filename: string): Promise<void> {
   const { jsPDF } = await import("jspdf");
   const pdf = new jsPDF({ unit: "mm", format: "a4" });
