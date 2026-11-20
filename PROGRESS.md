@@ -9,8 +9,8 @@ Updated 2026-11-18 from local source inspection and executed checks.
 - Existing code implements video/audio preparation, Whisper English and Sarvam Hinglish transcription, summary, actions, decisions, questions, and Chroma-backed RAG chat.
 - The HTTP adapter and Next.js workspace implement uploads, YouTube inputs, jobs, cancellation, notes, and chat. The frontend also has an offline walkthrough.
 - Confirmed api_server.py, frontend/.env.example, and frontend/src/lib/api.ts all use http://127.0.0.1:8001. Corrected the stale frontend README from 8000 to 8001.
-- Removed the hardcoded sample URL from test.py. It now requires an explicit source and optional --language; importing it performs no processing. No file was deleted.
-- No tracked file contains VUvk71bw-wU. The audio utility has no automatic download at import; its regression test passed.
+- Removed the duplicate manual test.py pipeline; automated coverage remains under tests/.
+- YouTube audio downloads run only when a URL is explicitly submitted; audio tests use fixtures.
 
 ## Verified results
 
@@ -19,7 +19,7 @@ Updated 2026-11-18 from local source inspection and executed checks.
 - `python -m pytest`: 6 passed; discovery performed no video download.
 - `python -m unittest -v tests.test_api_server`: 6 passed.
 - `npm run build` in frontend: passed compilation, TypeScript, and static generation.
-- `python test.py --help` and `python -c "import test"`: passed without processing a recording.
+- The automated test suite runs without downloading a recording.
 - Started the Python API at http://127.0.0.1:8001 and Next.js dev server at http://127.0.0.1:3000.
 - Headless Chrome loaded /workspace/ from port 3000, fetched API health (200, ready), and used the actual api.ts client for a cross-origin JSON POST. The API returned the expected 410 for an expired chat session, confirming browser connectivity and CORS.
 - Startup logs, process IDs, and the browser connectivity check are in ignored .web_uploads/. Next.js generated frontend/AGENTS.md and updated next-env.d.ts during startup.
@@ -105,3 +105,13 @@ Updated 2026-11-18 from local source inspection and executed checks.
 - Updated metadata, OpenGraph/Twitter titles, image alt text, hero side label, footer, chat/preview accessibility names, privacy copy, and frontend README. The root README already used Video Lens.
 - Added an isolated React header with desktop navigation at 1024px+, a tablet menu with visible workspace button at 768-1023px, and mobile menu including the workspace action below 768px. Menu keyboard handling traps focus, closes with Escape, and returns focus to its trigger.
 - Production build passed and Chrome interaction checks passed 23/23. At 320/375px the hero stacks headline, cards, CTA without horizontal scroll; at 768px logo/CTA/menu fit; at 1024/1440px all five nav links fit without overlap. Browser title verified as Video Lens. Screenshots were visually inspected at each requested width.
+
+## Maintainability cleanup (2026-11-20)
+
+- Removed backend diagnostic prints, the duplicate manual pipeline, and unused saved-vector loader functions. Local Whisper retains fp16=False; optional vector search retains automatic cuda/cpu selection.
+- Shared text prompt construction across summaries, titles, and extracted notes without changing prompt content. Removed stale Python dependencies and declared the LangChain integrations used by the local backends; no packages were installed or uninstalled.
+- Removed an unused frontend import, Markdown export helper, brand prop, and obsolete workspace-library CSS. API field names remain unchanged.
+- Deleted generated .taste-skill artifacts and the four identified sample WAV files. Browser checks now keep their output in a temporary folder; .taste-skill/ is ignored.
+- Final verification: 39 Python tests passed, frontend production build passed, and 23 browser interaction checks passed.
+- Compared all six page/state screenshots at desktop and mobile widths: 11 of 12 were pixel identical. The mobile homepage difference is confined to the existing video preview: the baseline showed its unavailable fallback, while the final capture loaded the video. The surrounding page is pixel identical. No video-player or animation code changed.
+- Fresh-environment dependency installation and real provider/model requests were not run.
