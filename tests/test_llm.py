@@ -3,6 +3,7 @@ import unittest
 from unittest.mock import patch
 
 import core.llm as llm
+from langchain_core.runnables import RunnableLambda
 
 
 class ModelConfigurationTests(unittest.TestCase):
@@ -50,10 +51,25 @@ class ModelConfigurationTests(unittest.TestCase):
                 llm.get_llm()
             client.assert_not_called()
 
-    def test_actions_use_the_same_factory_as_summary_and_chat(self):
+    def test_text_chain_accepts_plain_transcript_text(self):
+        def capture(prompt):
+            system, human = prompt.to_messages()
+            return f"{system.content} | {human.content}"
+
+        chain = llm.build_text_chain(
+            "Summarize in English.",
+            RunnableLambda(capture),
+        )
+
+        self.assertEqual(
+            chain.invoke("Ringkasan rapat."),
+            "Summarize in English. | Ringkasan rapat.",
+        )
+
+    def test_actions_and_summaries_use_the_shared_text_chain(self):
         import core.extractor as extractor
         import core.summarizer as summarizer
         import core.rag_engine as rag_engine
-        self.assertIs(extractor.get_llm, llm.get_llm)
-        self.assertIs(summarizer.get_llm, llm.get_llm)
+        self.assertIs(extractor.build_text_chain, llm.build_text_chain)
+        self.assertIs(summarizer.build_text_chain, llm.build_text_chain)
         self.assertIs(rag_engine.get_llm, llm.get_llm)

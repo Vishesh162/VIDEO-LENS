@@ -11,14 +11,14 @@ from langchain_core.runnables import RunnableLambda
 class OutputLanguageTests(unittest.TestCase):
     @staticmethod
     def load_module(name):
-        # Exercise real prompt/runnable composition without providers or model loads.
+        # Avoid loading providers or models while exercising prompt composition.
         dependencies = {}
         for dependency, attributes in {
-            "core.llm": ("get_llm",),
+            "core.llm": ("get_llm", "build_text_chain"),
             "langchain_openai": ("ChatOpenAI",),
             "langchain_mistralai": ("ChatMistralAI",),
             "langchain_text_splitters": ("RecursiveCharacterTextSplitter",),
-            "core.vector_stores": ("build_vector_store", "load_vector_store", "get_retriever"),
+            "core.vector_stores": ("build_vector_store", "get_retriever"),
             "core.transcript_search": ("build_retriever",),
         }.items():
             module = types.ModuleType(dependency)
@@ -35,6 +35,12 @@ class OutputLanguageTests(unittest.TestCase):
     def setUp(self):
         self.prompts = []
 
+        def build_text_chain(system_prompt, _llm=None):
+            self.prompts.append(system_prompt)
+            return RunnableLambda(lambda _text: "Fixture response.")
+
+        self.build_text_chain = build_text_chain
+
         def capture(prompt):
             self.prompts.append(prompt.to_messages()[0].content)
             return "Fixture response."
@@ -49,7 +55,7 @@ class OutputLanguageTests(unittest.TestCase):
     def test_partial_and_combined_summary_require_english(self):
         module = self.load_module("summarizer")
         with (
-            patch.object(module, "get_llm", return_value=self.llm),
+            patch.object(module, "build_text_chain", side_effect=self.build_text_chain),
             patch.object(module, "split_transcript", return_value=["Ringkasan rapat."]),
         ):
             self.assertEqual(module.summarize("Ringkasan rapat."), "Fixture response.")
@@ -57,13 +63,13 @@ class OutputLanguageTests(unittest.TestCase):
 
     def test_title_requires_english(self):
         module = self.load_module("summarizer")
-        with patch.object(module, "get_llm", return_value=self.llm):
+        with patch.object(module, "build_text_chain", side_effect=self.build_text_chain):
             self.assertEqual(module.generate_title("Ringkasan rapat."), "Fixture response.")
         self.assert_english_prompts(1)
 
     def test_actions_decisions_and_questions_require_english(self):
         module = self.load_module("extractor")
-        with patch.object(module, "get_llm", return_value=self.llm):
+        with patch.object(module, "build_text_chain", side_effect=self.build_text_chain):
             for extract in (module.extract_action_items, module.extract_key_decisions, module.extract_questions):
                 self.assertEqual(extract("Ringkasan rapat."), "Fixture response.")
         self.assert_english_prompts(3)

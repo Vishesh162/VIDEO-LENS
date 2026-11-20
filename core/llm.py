@@ -2,6 +2,8 @@ import os
 from pathlib import Path
 from dotenv import load_dotenv
 from langchain_openai import ChatOpenAI
+from langchain_core.output_parsers import StrOutputParser
+from langchain_core.prompts import ChatPromptTemplate
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
@@ -25,4 +27,15 @@ def get_llm():
         api_key=os.getenv("ROUTIX_API_KEY"),
         base_url="https://routixai.online/v1",
         temperature=0.3,
+    )
+
+
+def build_text_chain(system_prompt: str, llm=None):
+    return (
+        ChatPromptTemplate.from_messages([
+            ("system", system_prompt),
+            ("human", "{text}"),
+        ])
+        | (llm or get_llm())
+        | StrOutputParser()
     )
