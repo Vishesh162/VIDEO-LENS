@@ -8,3 +8,37 @@ downloads/
 downloades/
 node_modules/
 .next/
+
+# Local AI tools and agent notes
+.agents/
+.claude/
+.codex/
+.cursor/
+.taste-skill/
+skills/
+design-system/
+AGENTS.md
+CLAUDE.md
+PROGRESS.md
+.mcp.json
+
+# Generated files
+.pytest_cache/
+.cache/
+out/
+dist/
+build/
+coverage/
+htmlcov/
+.coverage
+.coverage.*
+*.tsbuildinfo
+*.log
+
+# Runtime files and credentials
+*.wav
+*.webm
+*.tmp
+*.temp
+.env.*
+!.env.example

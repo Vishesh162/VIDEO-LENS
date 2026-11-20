@@ -6,3 +6,37 @@ out/
 .env*
 !.env.example
 .taste-skill/
+
+# Local AI tools and agent notes
+.agents/
+.claude/
+.codex/
+.cursor/
+skills/
+design-system/
+AGENTS.md
+CLAUDE.md
+PROGRESS.md
+.mcp.json
+
+# Generated files
+.pytest_cache/
+__pycache__/
+*.pyc
+dist/
+build/
+coverage/
+htmlcov/
+.coverage
+.coverage.*
+*.log
+
+# Runtime files
+downloads/
+downloades/
+.web_uploads/
+vector_db/
+*.wav
+*.webm
+*.tmp
+*.temp
