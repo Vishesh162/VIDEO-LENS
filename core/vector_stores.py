@@ -1,4 +1,3 @@
-import os
 import torch
 from langchain_chroma import Chroma
 from langchain_huggingface import HuggingFaceEmbeddings
@@ -20,7 +19,6 @@ def get_embeddings():
 
 
 def build_vector_store(transcript: str, *, collection_name: str | None = None) -> Chroma:
-    print("Building Vector Store")
     collection = collection_name or COLLECTION_NAME
 
     splitter = RecursiveCharacterTextSplitter(
@@ -36,7 +34,7 @@ def build_vector_store(transcript: str, *, collection_name: str | None = None) -
 
     embeddings = get_embeddings()
 
-    # Purani video ka data hatao, warna naye answers mein purani video mix ho jayegi
+    # Clear the collection so answers cannot mix transcripts from different recordings.
     Chroma(
         collection_name=collection,
         embedding_function=embeddings,
@@ -47,16 +45,6 @@ def build_vector_store(transcript: str, *, collection_name: str | None = None) -
         documents=docs,
         embedding=embeddings,
         collection_name=collection,
-        persist_directory=CHROMA_DIR,
-    )
-    return vector_store
-
-
-def load_vector_store() -> Chroma:
-    embeddings = get_embeddings()
-    vector_store = Chroma(
-        collection_name=COLLECTION_NAME,
-        embedding_function=embeddings,
         persist_directory=CHROMA_DIR,
     )
     return vector_store

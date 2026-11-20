@@ -10,8 +10,6 @@ from core.rag_engine import build_rag_chain, ask_question
 load_dotenv()
 
 def run_pipeline(source :str, language :str = "english", *, collection_name: str | None = None, download_directory: str = "downloads", on_stage: Callable[[str], None] | None = None) -> dict:
-    print("starting AI Video Assistant")
-
     def stage(message: str) -> None:
         if on_stage is not None:
             on_stage(message)
@@ -21,7 +19,6 @@ def run_pipeline(source :str, language :str = "english", *, collection_name: str
 
     stage("Listening and transcribing")
     transcript = transcribe_all(chunks,language)
-    print(f"raw transcription (first 300 characters ) {transcript[:300]}")
 
     stage("Writing your summary")
     title = generate_title(transcript)
@@ -48,7 +45,6 @@ def run_pipeline(source :str, language :str = "english", *, collection_name: str
     }
 
 if __name__ == "__main__":
-    # CLI entry point
     source = input("Enter YouTube URL or local file path: ").strip()
     language = input("Language (english/hinglish): ").strip() or "english"
     result = run_pipeline(source, language)
@@ -61,7 +57,6 @@ if __name__ == "__main__":
     print(f"\n❓ Open Questions:\n{result['open_questions']}")
     print("=" * 60)
 
-    # Phase 2 — Chat with your meeting via RAG
     print("\n💬 Chat with your meeting (type 'exit' to quit)\n")
     rag_chain = result["rag_chain"]
     while True:
