@@ -5,7 +5,7 @@ import http from 'node:http';
 import { spawn } from 'node:child_process';
 import assert from 'node:assert/strict';
 
-const root = path.resolve('out');
+const root = path.resolve('dist');
 const chrome = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 assert(fs.existsSync(path.join(root, 'index.html')), 'Build the static export before testing.');
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'video-lens-check-'));
@@ -35,6 +35,7 @@ const pending = new Map();
 let nextId = 0;
 let checks = 0;
 const failures = [];
+const missingAssets = new Set();
 const send = (method, params={}) => new Promise((resolve,reject) => { const id=++nextId; const timer=setTimeout(()=>{pending.delete(id);reject(new Error(`Chrome timed out: ${method}`));},15000); pending.set(id,{resolve:(result)=>{clearTimeout(timer);resolve(result);},reject:(error)=>{clearTimeout(timer);reject(error);}}); socket.send(JSON.stringify({id,method,params})); });
 async function evaluate(expression) { const result=await send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true}); if(result.exceptionDetails) throw new Error(result.exceptionDetails.text + ': ' + (result.exceptionDetails.exception?.description || expression)); return result.result.value; }
 async function waitFor(expression, message) { for(let i=0;i<100;i++){if(await evaluate(expression)) return; await sleep(100);} throw new Error(message); }
@@ -49,11 +50,37 @@ try {
   const targets=await (await fetch(`http://127.0.0.1:${port}/json`)).json();
   socket=new WebSocket(targets.find((item)=>item.type==='page').webSocketDebuggerUrl);
   await new Promise((resolve,reject)=>{socket.addEventListener('open',resolve,{once:true});socket.addEventListener('error',reject,{once:true});});
-  socket.addEventListener('message',(event)=>{const message=JSON.parse(event.data);const request=pending.get(message.id);if(request){pending.delete(message.id);message.error?request.reject(new Error(message.error.message)):request.resolve(message.result);}});
+  socket.addEventListener('message',(event)=>{
+    const message=JSON.parse(event.data);
+    if (message.method === 'Network.responseReceived') {
+      const { url, status } = message.params.response;
+      if (url.startsWith(base + '/assets/') && status >= 400) missingAssets.add(new URL(url).pathname);
+    }
+    const request=pending.get(message.id);if(request){pending.delete(message.id);message.error?request.reject(new Error(message.error.message)):request.resolve(message.result);}
+  });
+  await send('Network.enable');
   await send('Page.enable'); await send('Runtime.enable');
   await send('Browser.setDownloadBehavior', { behavior:'allow', downloadPath:downloads });
   await send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
   await navigate('/');
+  if (process.env.CHECK_API_URL) {
+    const api = process.env.CHECK_API_URL.replace(/\/$/u, '');
+    await check('live FastAPI connection and JSON error contract', async () => {
+      const result = await evaluate(`(async () => {
+        const health = await fetch(${JSON.stringify(api + '/api/health')});
+        const invalid = await fetch(${JSON.stringify(api + '/api/analyze')}, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ source: 'https://invalid.example/video' })
+        });
+        return { healthStatus: health.status, health: await health.json(),
+          invalidStatus: invalid.status, invalid: await invalid.json() };
+      })()`);
+      assert.equal(result.healthStatus, 200);
+      assert.equal(result.health.status, 'ready');
+      assert.equal(result.invalidStatus, 400);
+      assert.equal(typeof result.invalid.error, 'string');
+    });
+  }
   for (const width of [320,375,768,1024,1440]) {
     await send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<768});
     await navigate('/');
@@ -169,8 +196,12 @@ try {
     fs.writeFileSync(path.join(screenshots, 'youtube-guide-mobile.png'),Buffer.from(shot.data,'base64'));
   });
   await navigate('/');
-  await check('mobile layout and reduced motion',async()=>{assert(await evaluate('document.documentElement.scrollWidth <= innerWidth'));assert(await evaluate('getComputedStyle(document.querySelector("h1")).opacity !== "0"'));assert(await evaluate('document.querySelector(".hero__cta .btn").getBoundingClientRect().bottom <= innerHeight'));});
+  await check('mobile layout and reduced motion',async()=>{assert(await evaluate('document.documentElement.scrollWidth <= innerWidth'));assert(await evaluate('getComputedStyle(document.querySelector("h1")).opacity !== "0"'));const hero = await evaluate(`(() => { const box = s => { const e = document.querySelector(s); const r = e.getBoundingClientRect(); return {top:r.top,bottom:r.bottom,height:r.height,font:getComputedStyle(e).fontSize,padding:getComputedStyle(e).padding,gap:getComputedStyle(e).gap} }; return {viewport:innerHeight,button:box('.hero__cta .btn'),hero:box('.hero'),text:box('.hero__text'),collage:box('.hero-collage'),cta:box('.hero__cta')} })()`);assert(hero.button.bottom <= hero.viewport, JSON.stringify(hero));});
   await check('mobile navigation and video touch targets',async()=>{assert(await evaluate('[...document.querySelectorAll(".hero-video .video-controls button, .hero-video .video-controls input")].every(control=>control.getBoundingClientRect().height >= 44)'));await evaluate('document.querySelector(".site-menu-toggle").click()');assert(await evaluate('document.querySelector(".site-menu-toggle").getAttribute("aria-expanded") === "true"'));await evaluate('document.querySelector(".site-menu-toggle").click()');assert(await evaluate('document.querySelector(".site-menu-toggle").getAttribute("aria-expanded") === "false"'));});
+  await check('runtime design assets load without missing files', async () => {
+    assert.deepEqual([...missingAssets], []);
+    assert.equal(await evaluate('document.querySelectorAll("[data-moment-failed]").length'), 0);
+  });
   process.stdout.write(`\n${checks-failures.length}/${checks} interaction checks passed.\n`);
   if(failures.length) process.exitCode=1;
 } finally {

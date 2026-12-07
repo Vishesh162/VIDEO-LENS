@@ -1,0 +1,51 @@
+import torch
+from langchain_chroma import Chroma
+from langchain_huggingface import HuggingFaceEmbeddings
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+from langchain_core.documents import Document
+
+
+CHROMA_DIR = "vector_db"
+COLLECTION_NAME = "meeting_transcript"
+EMBEDDING_MODEL = "all-MiniLM-L6-v2"
+
+
+def get_embeddings():
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    return HuggingFaceEmbeddings(
+        model_name=EMBEDDING_MODEL,
+        model_kwargs={"device": device},
+    )
+
+
+def build_vector_store(
+    transcript: str, *, collection_name: str | None = None
+) -> Chroma:
+    collection = collection_name or COLLECTION_NAME
+
+    splitter = RecursiveCharacterTextSplitter(
+        chunk_size=500,
+        chunk_overlap=50,
+    )
+    chunks = splitter.split_text(transcript)
+
+    docs = [
+        Document(page_content=chunk, metadata={"chunk_index": i})
+        for i, chunk in enumerate(chunks)
+    ]
+
+    embeddings = get_embeddings()
+
+    # Clear the collection so answers cannot mix transcripts from different recordings.
+    Chroma(
+        collection_name=collection,
+        embedding_function=embeddings,
+        persist_directory=CHROMA_DIR,
+    ).delete_collection()
+
+    return Chroma.from_documents(
+        documents=docs,
+        embedding=embeddings,
+        collection_name=collection,
+        persist_directory=CHROMA_DIR,
+    )

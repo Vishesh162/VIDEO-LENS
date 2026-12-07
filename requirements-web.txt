@@ -1,4 +1,7 @@
-# Lightweight deployment: hosted Whisper + existing DeepSeek, no GPU dependencies.
+# FastAPI and hosted AI providers; no GPU dependencies.
+fastapi==0.165.2
+starlette==1.10.0
+uvicorn==0.54.0
 requests==2.34.2
 python-dotenv==1.2.4
 python-multipart==0.0.33

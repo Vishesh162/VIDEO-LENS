@@ -1,14 +1,7 @@
-# Local API, Whisper, Sarvam, and optional vector search.
-yt-dlp>=2024.4.9
-pydub>=0.25.1
+# Optional local Whisper and vector search, on top of the hosted API.
+-r requirements-web.txt
 openai-whisper>=20231117
 torch>=2.2.0
-requests>=2.32.0
-python-dotenv>=1.0.0
-python-multipart==0.0.33
-langchain-core>=1.4.7
-langchain-openai>=1.8.0
-langchain-text-splitters>=1.0,<2
 langchain-chroma>=0.1.0
 langchain-huggingface>=0.0.3
 sentence-transformers>=3.0.0
