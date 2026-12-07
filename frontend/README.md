@@ -1,13 +1,14 @@
 # Video Lens frontend
 
-An original Next.js interface for the Video Lens Python backend. It uses Onest, a dark green and bone palette, Motion for React, and Taste Skill’s entrance, hover, and letters-assemble motion. The Onda reference informed animation pacing; its website content and source were not copied.
+A React + JavaScript interface for the Video Lens FastAPI backend, built with Vite.
+It keeps the original design, Motion animations, local fonts, and walkthrough.
 
 ## Run
 
 From this directory:
 
 ```powershell
-npm install
+npm ci
 npm run dev
 ```
 
@@ -20,10 +21,10 @@ workspace. See the root README.md for the complete local workflow.
 For real video analysis, open a second terminal in the project root:
 
 ```powershell
-.\.venv\Scripts\python.exe api_server.py
+.\.venv\Scripts\python.exe -m backend.main
 ```
 
-The adapter uses the project’s existing dependencies, FFmpeg, Whisper, and configured provider credentials. Model calls happen only when you analyze a recording or ask about a real analyzed video. The server listens on 127.0.0.1:8001. For a different server address, copy `.env.example` to `.env.local`, change `NEXT_PUBLIC_ASSISTANT_API_URL`, and restart Next.js.
+The FastAPI backend uses FFmpeg, Whisper, and configured provider credentials. Install `requirements-web.txt` from the project root first (see the root README). Model calls happen only when you analyze a recording or ask about a real analyzed video. The server listens on 127.0.0.1:8001. For a different server address, copy `.env.example` to `.env.local`, change `VITE_ASSISTANT_API_URL`, and restart Vite. Production defaults to the same-origin `/api`; provider keys belong only in the root backend `.env`.
 
 ## Included interactions
 
@@ -42,15 +43,57 @@ The adapter uses the project’s existing dependencies, FFmpeg, Whisper, and con
 
 ```powershell
 npm run build
-npm run typecheck
 npm run check:interactions
 ```
 
-Next.js exports the frontend to `out/`. The interaction check launches headless Chrome, serves that export locally, and tests the actual controls. The Python adapter can be tested without model calls using `python -m unittest tests.test_api_server` from the project root.
+To also check browser requests and CORS against a running FastAPI backend:
+
+```powershell
+$env:CHECK_API_URL = "http://127.0.0.1:8001"
+npm run check:interactions
+```
+
+Vite builds the frontend to `dist/`; `npm run preview` serves it on port 3000.
+Docker serves `dist/` through Nginx and proxies `/api/` to FastAPI.
+The interaction check launches headless Chrome, serves the build locally, and tests
+the actual controls. Install `requirements-dev.txt` and run `python -m pytest tests -q`
+from the project root to test the backend without provider calls. The frontend is
+plain JavaScript, so there is no TypeScript type-check command.
+
+`src/services/api.js` owns API requests and polling. `src/hooks/useAnalysis.js` manages
+submission, progress, errors, cancellation, and aborts on unmount, leaving the
+workspace component focused on the interface. The Python API routes are in
+`backend/routes.py`; recording processing lives in `backend/processing/`.
+
+## Folder map
+
+```text
+src/
+  main.jsx        Starts React and loads CSS
+  App.jsx         Maps URLs to pages
+  pages/          Home, Workspace, Youtube, Privacy, NotFound, route metadata
+  components/     Reusable UI: VideoPlayer, NotesPanel, AssistantChat, SessionView
+  hooks/          Analysis lifecycle
+  services/       FastAPI requests
+  utils/          PDF export and text formatting
+  data/           Walkthrough notes
+  config/         Site name
+  styles/         CSS
+public/           Images, fonts, demo video, design assets
+index.html        Shared HTML and metadata
+vite.config.js    Build configuration and static page output
+```
+
+Normal HTML links preserve direct page loads, anchors, query strings, back/forward,
+and refresh behavior. The build writes HTML for `/`, `/workspace/`, `/youtube/`,
+`/privacy/`, and `404.html`, including page titles and descriptions.
 
 ## Design tools and assets
 
-`uipro init --ai codex` was run through `uipro-cli`; its design-system search is saved in `design-system/ai-video-assistant/`. `npx motion-ai` installed the project Motion skill and MCP configuration. `motion` is used for tabs, view changes, and chat messages; its animation guidance was read locally. Motion+ is not required.
+`motion` is used for tabs, view changes, and chat messages. The design-kit assets
+in `public/assets/` contain only the styles, shared loaders, fluted-glass effect,
+and letter animation used by the current app. Unused galleries, sample photos,
+icons, fragments, and design-kit test pages have been removed. Motion+ is not required.
 
 The CC0 flower footage comes from MDN Web Docs. The poster was extracted from that footage. The walkthrough’s lesson, transcript, notes, and answers are authored fixtures for trying the interface; they are not a claimed live transcription of the flower clip. Onest and JetBrains Mono are locally hosted Google Fonts. No customer names, prices, testimonials, or usage figures were invented.
 

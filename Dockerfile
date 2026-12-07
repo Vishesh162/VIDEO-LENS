@@ -4,7 +4,7 @@ COPY frontend/package*.json ./
 RUN npm ci
 COPY frontend/ ./
 # Same-origin requests go through Nginx, never the visitor's localhost.
-ENV NEXT_PUBLIC_ASSISTANT_API_URL=""
+ENV VITE_ASSISTANT_API_URL=""
 RUN npm run build
 
 FROM python:3.11-slim-bookworm
@@ -16,11 +16,9 @@ WORKDIR /app
 COPY requirements-web.txt ./
 RUN pip install --no-cache-dir -r requirements-web.txt
 COPY --from=frontend /usr/local/bin/node /usr/local/bin/node
-COPY core/ ./core/
-COPY utils/ ./utils/
-COPY main.py api_server.py ./
+COPY backend/ ./backend/
 COPY deploy/ ./deploy/
-COPY --from=frontend /build/out/ /app/frontend/out/
+COPY --from=frontend /build/dist/ /app/frontend/dist/
 RUN useradd --create-home --uid 1000 app \
     && mkdir -p /tmp/video-lens-client /tmp/video-lens-proxy /tmp/video-lens-fastcgi /tmp/video-lens-uwsgi /tmp/video-lens-scgi \
     && chown -R app:app /app /tmp/video-lens-client /tmp/video-lens-proxy /tmp/video-lens-fastcgi /tmp/video-lens-uwsgi /tmp/video-lens-scgi

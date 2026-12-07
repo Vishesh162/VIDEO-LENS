@@ -1,0 +1,4 @@
+# Run the API and regression tests without local models or provider calls.
+-r requirements-web.txt
+httpx==0.28.1
+pytest>=8,<10

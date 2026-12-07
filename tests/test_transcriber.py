@@ -12,7 +12,6 @@ class TranscriberTests(unittest.TestCase):
         # Import without loading models, provider credentials, or audio packages.
         dependencies = {}
         for name, attribute in (
-            ("dotenv", "load_dotenv"),
             ("whisper", "load_model"),
             ("pydub", "AudioSegment"),
         ):
@@ -24,7 +23,12 @@ class TranscriberTests(unittest.TestCase):
         requests.Timeout = TimeoutError
         requests.RequestException = OSError
         dependencies["requests"] = requests
-        source = Path(__file__).resolve().parents[1] / "core" / "transcriber.py"
+        source = (
+            Path(__file__).resolve().parents[1]
+            / "backend"
+            / "processing"
+            / "transcriber.py"
+        )
         spec = importlib.util.spec_from_file_location("transcriber_under_test", source)
         self.transcriber = importlib.util.module_from_spec(spec)
         with patch.dict(sys.modules, dependencies):
@@ -43,10 +47,16 @@ class TranscriberTests(unittest.TestCase):
 
     def test_hinglish_still_uses_sarvam(self):
         with (
-            patch.object(self.transcriber, "transcribe_chunk_sarvam", return_value="Translated transcript") as sarvam,
+            patch.object(
+                self.transcriber,
+                "transcribe_chunk_sarvam",
+                return_value="Translated transcript",
+            ) as sarvam,
             patch.object(self.transcriber, "transcribe_chunk_whisper") as whisper,
         ):
-            text = self.transcriber.transcribe_chunk("recording.wav", language="hinglish")
+            text = self.transcriber.transcribe_chunk(
+                "recording.wav", language="hinglish"
+            )
         self.assertEqual(text, "Translated transcript")
         sarvam.assert_called_once_with("recording.wav")
         whisper.assert_not_called()
@@ -54,8 +64,13 @@ class TranscriberTests(unittest.TestCase):
     def test_every_english_chunk_uses_explicit_language(self):
         model = MagicMock()
         model.transcribe.side_effect = [{"text": "First."}, {"text": "Second."}]
-        with patch.object(self.transcriber, "load_model", return_value=model), patch.object(self.transcriber, "WHISPER_PROVIDER", "local"):
-            text = self.transcriber.transcribe_all(["first.wav", "second.wav"], "english")
+        with (
+            patch.object(self.transcriber, "load_model", return_value=model),
+            patch.object(self.transcriber, "WHISPER_PROVIDER", "local"),
+        ):
+            text = self.transcriber.transcribe_all(
+                ["first.wav", "second.wav"], "english"
+            )
         self.assertEqual(text, "First. Second.")
         self.assertEqual(model.transcribe.call_count, 2)
         for call in model.transcribe.call_args_list:
@@ -71,7 +86,9 @@ class TranscriberTests(unittest.TestCase):
             with (
                 patch.dict("os.environ", {"GROQ_API_KEY": "fixture-key"}),
                 patch.object(self.transcriber, "WHISPER_PROVIDER", "groq"),
-                patch.object(self.transcriber.requests, "post", return_value=response) as post,
+                patch.object(
+                    self.transcriber.requests, "post", return_value=response
+                ) as post,
                 patch.object(self.transcriber, "load_model") as local_model,
             ):
                 text = self.transcriber.transcribe_chunk(str(audio), "english")
@@ -112,7 +129,9 @@ class TranscriberTests(unittest.TestCase):
             with (
                 patch.dict("os.environ", {"GROQ_API_KEY": "fixture-key"}),
                 patch.object(self.transcriber.requests, "post") as post,
-                self.assertRaisesRegex(self.transcriber.TranscriptionError, "upload limit"),
+                self.assertRaisesRegex(
+                    self.transcriber.TranscriptionError, "upload limit"
+                ),
             ):
                 self.transcriber.transcribe_chunk_groq(str(audio))
         post.assert_not_called()

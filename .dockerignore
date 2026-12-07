@@ -11,6 +11,7 @@ vector_db
 frontend/node_modules
 frontend/.next
 frontend/out
+frontend/dist
 frontend/.env*
 !frontend/.env.example
 frontend/.taste-skill

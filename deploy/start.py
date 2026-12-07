@@ -28,7 +28,7 @@ def main():
     signal.signal(signal.SIGINT, stop)
     try:
         children.append(subprocess.Popen(
-            [sys.executable, "api_server.py"], cwd=ROOT,
+            [sys.executable, "-m", "backend.main"], cwd=ROOT,
             env={**os.environ, "HOST": "127.0.0.1", "PORT": "8001"},
         ))
         children.append(subprocess.Popen(["nginx", "-p", "/tmp/", "-c", str(config), "-g", "daemon off;"]))
